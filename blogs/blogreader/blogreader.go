@@ -2,7 +2,8 @@
 package blogreader
 
 import (
-	"fmt"
+	"embed"
+	"html/template"
 	"io"
 )
 
@@ -11,28 +12,17 @@ type Post struct {
 	Tags                     []string
 }
 
+// embedding a filesystem means being able to load multiple templates and combine them freely
+var (
+	//go:embed "templates/*"
+	postTemplate embed.FS
+)
+
 func Reader(w io.Writer, p Post) error {
-	_, err := fmt.Fprintf(w, "<h1>%s</h1>\n<p>%s</p>\n", p.Title, p.Description)
+	templ, err := template.ParseFS(postTemplate, "templates/*.gohtml")
 	if err != nil {
 		return err
 	}
 
-	_, err = fmt.Fprint(w, "Tags: <ul>")
-	if err != nil {
-		return err
-	}
-
-	for _, tag := range p.Tags {
-		_, err := fmt.Fprintf(w, "<li>%s</li>", tag)
-		if err != nil {
-			return err
-		}
-	}
-
-	_, err = fmt.Fprint(w, "</ul>")
-	if err != nil {
-		return err
-	}
-
-	return err
+	return templ.Execute(w, p)
 }
